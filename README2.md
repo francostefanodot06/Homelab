@@ -208,7 +208,7 @@ Homelab/
 ![Homepage Infraestructura](Homelab/Servicios/Assets/homepage-dashboard.png)
 
 ### Suite Modular de Productividad & Aplicaciones (`Seafile`, `Vikunja`, `Planka`, `Memos`, `Stirling-PDF`)
-![Homepage Aplicaciones](docs/img/homepage-apps.png)
+![Homepage Aplicaciones](Homelab/Servicios/Assets/homepage-apps.png)
 
 ### Seguridad y Detección de Intrusiones (`Wazuh SIEM` — 22 Agentes)
 ![Wazuh SIEM](docs/img/wazuh-siem.png)
