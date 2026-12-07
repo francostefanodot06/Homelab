@@ -205,10 +205,10 @@ Homelab/
 ## 📸 Vistas del Entorno
 
 ### Dashboard Principal (`Homepage` — Infraestructura, Observabilidad & Multimedia)
-![Homepage Infraestructura](Homelab/Servicios/Assets/homepage-dashboard.png)
+![Homepage Infraestructura](/Servicios/Assets/homepage-dashboard.png)
 
 ### Suite Modular de Productividad & Aplicaciones (`Seafile`, `Vikunja`, `Planka`, `Memos`, `Stirling-PDF`)
-![Homepage Aplicaciones](Homelab/Servicios/Assets/homepage-apps.png)
+![Homepage Aplicaciones](/Servicios/Assets/homepage-apps.png)
 
 ### Seguridad y Detección de Intrusiones (`Wazuh SIEM` — 22 Agentes)
 ![Wazuh SIEM](docs/img/wazuh-siem.png)
