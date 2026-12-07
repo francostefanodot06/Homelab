@@ -10,6 +10,7 @@
 ![MikroTik](https://img.shields.io/badge/MikroTik_RouterOS-293239?style=for-the-badge&logo=mikrotik&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)
 ![Portainer](https://img.shields.io/badge/Portainer-13BEF9?style=for-the-badge&logo=portainer&logoColor=white)
+![OpenTofu](https://img.shields.io/badge/OpenTofu-FFDA18?style=for-the-badge&logo=opentofu&logoColor=black)
 ![Ansible](https://img.shields.io/badge/Ansible-EE0000?style=for-the-badge&logo=ansible&logoColor=white)
 ![Semaphore UI](https://img.shields.io/badge/Semaphore_CI%2FCD-005057?style=for-the-badge&logo=ansible&logoColor=white)
 ![Forgejo](https://img.shields.io/badge/Forgejo-FB923C?style=for-the-badge&logo=forgejo&logoColor=white)
@@ -82,16 +83,16 @@
 
 ### ADR-01: Desacoplamiento de Nextcloud hacia una Suite Modular de Productividad
 En lugar de mantener **Nextcloud** como un monolito pesado en PHP con alto consumo de memoria y latencia en WebDAV, se migró hacia una arquitectura desacoplada de servicios especializados por dominio funcional, logrando menor huella de RAM, mayor velocidad de respuesta e integración directa vía API REST con el asistente SRE del laboratorio:
-* **Almacenamiento y Sincronización de Archivos (`Seafile`)**: Motor de alto rendimiento con deduplicación a nivel de bloques y sincronización diferencial (reemplazo completo de *Nextcloud Files*).
-* **Calendarios y Contactos (`Radicale`)**: Servidor CalDAV/CardDAV minimalista integrado con dispositivos móviles y el widget de agenda en `Homepage` (reemplazo de *Nextcloud Calendar/Contacts*).
-* **Gestión de Proyectos y Tareas (`Vikunja` + `Planka`)**: Reemplazo directo de *Nextcloud Tasks* y *Nextcloud Deck* mediante tableros Kanban reactivos y listas de tareas jerárquicas conectadas vía API a **Puck**.
-* **Base de Conocimiento (`Memos`) & Gestión Documental (`Stirling-PDF`)**: Toma rápida de notas en Markdown (reemplazo de *Nextcloud Notes*) y suite local para OCR, unión, división y conversión de PDFs.
+- **Almacenamiento y Sincronización de Archivos (`Seafile`)**: Motor de alto rendimiento con deduplicación a nivel de bloques y sincronización diferencial (reemplazo completo de *Nextcloud Files*).
+- **Calendarios y Contactos (`Radicale`)**: Servidor CalDAV/CardDAV minimalista integrado con dispositivos móviles y el widget de agenda en `Homepage` (reemplazo de *Nextcloud Calendar/Contacts*).
+- **Gestión de Proyectos y Tareas (`Vikunja` + `Planka`)**: Reemplazo directo de *Nextcloud Tasks* y *Nextcloud Deck* mediante tableros Kanban reactivos y listas de tareas jerárquicas conectadas vía API a **Puck**.
+- **Base de Conocimiento (`Memos`) & Gestión Documental (`Stirling-PDF`)**: Toma rápida de notas en Markdown (reemplazo de *Nextcloud Notes*) y suite local para OCR, unión, división y conversión de PDFs.
 
 ### ADR-02: Operaciones Asistidas por IA mediante FastAPI & FastMCP (`Puck + Hermes`)
 Para evitar otorgar acceso directo de shell a modelos LLM locales, toda la interacción entre los agentes de IA y la infraestructura se canaliza a través de un middleware en **FastAPI (`agente_homelab.py`)** y un servidor puente construido con **FastMCP (`Hermes Agent`)**:
-* **Aislamiento de Privilegios (Read-Only MCP Bridge)**: `Hermes` expone herramientas tipadas de solo lectura bajo el estándar **Model Context Protocol (MCP)**, permitiendo diagnosticar contenedores, métricas, logs y nodos sin capacidad de mutación destructiva.
-* **Orquestación Operativa y Productividad**: Desde **Open WebUI**, `Puck` ejecuta *Function Calling* para consultar los **5 entornos de Portainer**, métricas de **Proxmox/Grafana/Prometheus**, gestionar tareas en **Vikunja**, tarjetas en **Planka**, notas en **Memos**, y despachar alertas hacia **ntfy** y **Discord**.
-* **Memoria Persistente en SQLite**: Almacena contexto operativo, historial de incidencias y diagnósticos previos del clúster.
+- **Aislamiento de Privilegios (Read-Only MCP Bridge)**: `Hermes` expone herramientas tipadas de solo lectura bajo el estándar **Model Context Protocol (MCP)**, permitiendo diagnosticar contenedores, métricas, logs y nodos sin capacidad de mutación destructiva.
+- **Orquestación Operativa y Productividad**: Desde **Open WebUI**, `Puck` ejecuta *Function Calling* para consultar los **5 entornos de Portainer**, métricas de **Proxmox/Grafana/Prometheus**, gestionar tareas en **Vikunja**, tarjetas en **Planka**, notas en **Memos**, y despachar alertas hacia **ntfy** y **Discord**.
+- **Memoria Persistente en SQLite**: Almacena contexto operativo, historial de incidencias y diagnósticos previos del clúster.
 
 ---
 
@@ -128,8 +129,9 @@ Para evitar otorgar acceso directo de shell a modelos LLM locales, toda la inter
 ### 🤖 Automatización, IaC & AIOps (`Puck + Hermes FastMCP`)
 | Servicio | Logo | Nodo | Despliegue | Puerto / Protocolo | Función en la Infraestructura |
 | :--- | :---: | :--- | :--- | :--- | :--- |
-| **Ansible + Semaphore UI** | <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/svg/semaphore.svg" width="24"/> | `frankdevlab` | LXC | `TCP 3000` | Orquestación declarativa para creación de LXCs vía API de Proxmox, hardening y despliegue masivo de agentes. |
-| **Forgejo** | <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/svg/forgejo.svg" width="24"/> | `frankdevlab` | LXC | `TCP 3000 / SSH 22` | Servidor Git self-hosted para playbooks, manifiestos Compose y sincronización directa con Semaphore CI/CD. |
+| **OpenTofu** | <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/svg/opentofu.svg" width="24"/> | `frankbluelab` (Runner) | LXC / Forgejo Actions | API Proxmox VE | Aprovisionamiento declarativo (Día 1) de VMs/LXCs con Cloud-Init, RBAC acotado e inventario dinámico para Ansible. |
+| **Ansible + Semaphore UI** | <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/svg/semaphore.svg" width="24"/> | `frankdevlab` | LXC | `TCP 3000` | Orquestación declarativa (Día 2) para hardening, despliegue masivo de agentes SIEM/monitoreo y mantenimiento Docker. |
+| **Forgejo + Actions Runner** | <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/svg/forgejo.svg" width="24"/> | `frankdevlab` / `frankbluelab` | LXC | `TCP 3000 / SSH 22` | Servidor Git self-hosted con runner propio (`debian-host`) que dispara pipelines CI/CD de OpenTofu y Ansible al hacer push. |
 | **Portainer CE + Agents** | <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/svg/portainer.svg" width="24"/> | Ambos Nodos | Docker | `TCP 9000 / 9001` | Plano de control centralizado administrando **5 entornos Docker** aislados mediante `portainer_agent` con TLS mutuo. |
 | **Puck SRE (`agente_homelab`)** | <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/svg/fastapi.svg" width="24"/> | `frankdevlab` | LXC Python | `TCP 8000` | Middleware FastAPI + SQLite integrado con Portainer (5 envs), Proxmox, Grafana, Vikunja, Planka, Memos y Desktop Control. |
 | **Hermes MCP Bridge** | <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/svg/python.svg" width="24"/> | `frankdevlab` | Python `FastMCP` | `stdio / SSE` | Servidor MCP de solo lectura que expone herramientas auditadas de telemetría y estado del clúster a agentes LLM. |
@@ -174,14 +176,14 @@ flowchart LR
     Puck -->|"Orquestación & Productividad"| Ops["📋 Vikunja · Planka · Memos · Alertas ntfy/Discord"]
 ```
 
-* **`Hermes MCP Bridge` ([`/Servicios/Hermes-MCP`](/Servicios/Hermes-MCP)):** Servidor **FastMCP** de **solo lectura** alojado en este repositorio que expone herramientas auditadas (`get_docker_fleet_status`, `get_proxmox_nodes_status`, `get_prometheus_targets_health`, `query_prometheus_metric`) mediante tokens de auditoría sin capacidad de mutación.
-* **`Puck SRE Assistant` ([`francostefanodot06/Puck_Assistant`](https://github.com/francostefanodot06/Puck_Assistant)):** Proyecto independiente construido en **FastAPI + SQLite** que gestiona memoria operativa persistente, integración con tareas/Kanban/notas (**Vikunja**, **Planka**, **Memos**) y despacho de alertas en tiempo real.
+- **`Hermes MCP Bridge` ([`/Servicios/Hermes-MCP`](/Servicios/Hermes-MCP)):** Servidor **FastMCP** de **solo lectura** alojado en este repositorio que expone herramientas auditadas (`get_docker_fleet_status`, `get_proxmox_nodes_status`, `get_prometheus_targets_health`, `query_prometheus_metric`) mediante tokens de auditoría sin capacidad de mutación.
+- **`Puck SRE Assistant` ([`francostefanodot06/Puck_Assistant`](https://github.com/francostefanodot06/Puck_Assistant)):** Proyecto independiente construido en **FastAPI + SQLite** que gestiona memoria operativa persistente, integración con tareas/Kanban/notas (**Vikunja**, **Planka**, **Memos**) y despacho de alertas en tiempo real.
 
-* **Capacidades implementadas en el ecosistema Puck + Hermes**:
-  * **Observabilidad Multi-Entorno (`Portainer API`)**: Descubre dinámicamente los **5 entornos Docker** del clúster para listar contenedores, estados de salud, imágenes y diagnósticos sin necesidad de SSH.
-  * **Telemetría de Virtualización & Métricas**: Consulta recursos de nodos **Proxmox VE** (`frankdevlab` / `frankbluelab`), alertas activas de **Grafana**, series de **Prometheus** y salud **SMART** de discos.
-  * **Productividad & Gestión Operativa**: Endpoints dedicados para crear/consultar tareas en **Vikunja**, tarjetas en tableros de **Planka** y notas rápidas en **Memos** directamente desde el chat.
-  * **Puente MCP de Solo Lectura (`Hermes FastMCP`)**: Expone herramientas estructuradas y seguras para que clientes MCP auditen el estado del laboratorio sin permisos de escritura o destrucción.
+- **Capacidades implementadas en el ecosistema Puck + Hermes**:
+  - **Observabilidad Multi-Entorno (`Portainer API`)**: Descubre dinámicamente los **5 entornos Docker** del clúster para listar contenedores, estados de salud, imágenes y diagnósticos sin necesidad de SSH.
+  - **Telemetría de Virtualización & Métricas**: Consulta recursos de nodos **Proxmox VE** (`frankdevlab` / `frankbluelab`), alertas activas de **Grafana**, series de **Prometheus** y salud **SMART** de discos.
+  - **Productividad & Gestión Operativa**: Endpoints dedicados para crear/consultar tareas en **Vikunja**, tarjetas en tableros de **Planka** y notas rápidas en **Memos** directamente desde el chat.
+  - **Puente MCP de Solo Lectura (`Hermes FastMCP`)**: Expone herramientas estructuradas y seguras para que clientes MCP auditen el estado del laboratorio sin permisos de escritura o destrucción.
 
 ---
 
@@ -205,15 +207,16 @@ Homelab/
     │   ├── ntfy/                          # Servidor self-hosted de notificaciones push en tiempo real
     │   └── productivity-suite/            # Suite modular (Seafile, Vikunja, Planka, Memos, Radicale, Stirling-PDF)
     ├── Element-Synapse/                   # Mensajería privada self-hosted (Matrix Synapse + Element Web)
-    ├── Forgejo/                           # Control de versiones Git self-hosted sincronizado con Semaphore
+    ├── Forgejo/                           # Control de versiones Git self-hosted y runner CI/CD
     ├── Hermes-MCP/                        # Servidor puente FastMCP de solo lectura para telemetría
-    ├── Homepage/                          # Portal unificado de servicios con widgets en tiempo real
+    ├── Homepage/                          # Portal unificado de servicios con widgets en vivo
     ├── Immich/                            # Respaldo y gestión multimedia de fotos y videos con ML local
     ├── Jellyfin/                          # Servidor multimedia con transcodificación por hardware
     ├── MikroTik/                          # Core routing RouterOS 7.25.1 y firewall stateful
     │   └── WireGuard/                     # Túneles VPN nativos con segmentación granular de peers
     ├── Nginx Proxy Manager/               # Reverse proxy TLS + protección activa CrowdSec IPS
     ├── Ollama/                            # Motor de inferencia local acelerado por GPU (AMD RX 9060 XT)
+    ├── OpenTofu/                          # Aprovisionamiento declarativo (HCL), Cloud-Init e inventario dinámico para Ansible
     ├── PortainerCE/                       # Plano de control centralizado para los 5 entornos Docker
     ├── Proxmox/                           # Clúster multi-nodo (Homeking: frankdevlab + frankbluelab)
     │   ├── Tailscale/                     # Acceso remoto fuera de banda sobre tailnet privada
@@ -239,7 +242,6 @@ Homelab/
 
 ## 🧭 Roadmap Técnico
 
-* [ ] **Infrastructure as Code (Terraform)**: Gestión declarativa del estado de VMs y contenedores LXC sobre Proxmox VE complementando los playbooks de Ansible.
-* [ ] **Orquestación de Contenedores (`k3s`)**: Despliegue de un clúster ligero de Kubernetes para cargas stateless y prácticas de manifiestos/Helm.
-* [ ] **Telemetría Física del Rack (`ESP32`)**: Sensores ambientales de temperatura/humedad integrados con Prometheus y pantalla física de estado del clúster.
-* [ ] **Integración SSO Completa**: Unificación de toda la suite modular (`Seafile`, `Vikunja`, `Planka`, `Memos`, `Grafana`) detrás de **Authentik** (OIDC / ForwardAuth).
+- [ ] **Orquestación de Contenedores (`k3s`)**: Despliegue de un clúster ligero de Kubernetes para cargas stateless y prácticas de manifiestos/Helm.
+- [ ] **Telemetría Física del Rack (`ESP32`)**: Sensores ambientales de temperatura/humedad integrados con Prometheus y pantalla física de estado del clúster.
+- [ ] **Integración SSO Completa**: Unificación de toda la suite modular (`Seafile`, `Vikunja`, `Planka`, `Memos`, `Grafana`) detrás de **Authentik** (OIDC / ForwardAuth).
