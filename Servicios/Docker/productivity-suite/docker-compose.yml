@@ -1,0 +1,122 @@
+services:
+  seafile-db:
+    image: mariadb:10.11
+    container_name: seafile-db
+    restart: unless-stopped
+    environment:
+      - MYSQL_ROOT_PASSWORD=${SEAFILE_DB_ROOT_PASS}
+      - MYSQL_LOG_CONSOLE=true
+    volumes:
+      - seafile_mysql:/var/lib/mysql
+
+  seafile:
+    image: seafileltd/seafile-mc:latest
+    container_name: seafile
+    restart: unless-stopped
+    environment:
+      - DB_HOST=seafile-db
+      - DB_ROOT_PASSWD=${SEAFILE_DB_ROOT_PASS}
+      - TIME_ZONE=America/Argentina/Buenos_Aires
+      - SEAFILE_ADMIN_EMAIL=${SEAFILE_ADMIN_EMAIL}
+      - SEAFILE_ADMIN_PASSWORD=${SEAFILE_ADMIN_PASSWORD}
+      - SEAFILE_SERVER_HOSTNAME=${SEAFILE_SERVER_HOSTNAME}
+    volumes:
+      - seafile_data:/shared
+    ports:
+      - "8082:80"
+    depends_on:
+      - seafile-db
+
+  radicale:
+    image: tomsquest/docker-radicale:latest
+    container_name: radicale
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - SETUID
+      - SETGID
+      - CHOWN
+      - KILL
+    volumes:
+      - radicale_data:/data
+    ports:
+      - "5232:5232"
+
+  vikunja:
+    image: vikunja/vikunja:latest
+    container_name: vikunja
+    restart: unless-stopped
+    environment:
+      - VIKUNJA_SERVICE_JWTSECRET=${VIKUNJA_JWT_SECRET}
+      - VIKUNJA_SERVICE_PUBLICURL=${VIKUNJA_PUBLIC_URL}
+      - VIKUNJA_DATABASE_TYPE=sqlite
+      - VIKUNJA_DATABASE_PATH=/db/vikunja.db
+    volumes:
+      - vikunja_files:/app/vikunja/files
+      - vikunja_db:/db
+    ports:
+      - "3456:3456"
+
+  planka-db:
+    image: postgres:16-alpine
+    container_name: planka-db
+    restart: unless-stopped
+    environment:
+      - POSTGRES_DB=planka
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=${PLANKA_DB_PASS}
+    volumes:
+      - planka_db:/var/lib/postgresql/data
+
+  planka:
+    image: ghcr.io/plankanban/planka:latest
+    container_name: planka
+    restart: unless-stopped
+    environment:
+      - BASE_URL=${PLANKA_BASE_URL}
+      - DATABASE_URL=postgresql://postgres:${PLANKA_DB_PASS}@planka-db/planka
+      - SECRET_KEY=${PLANKA_SECRET_KEY}
+    volumes:
+      - planka_avatars:/app/public/user-avatars
+      - planka_attachments:/app/private/attachments
+    ports:
+      - "1337:1337"
+    depends_on:
+      - planka-db
+
+  memos:
+    image: neosmemo/memos:stable
+    container_name: memos
+    restart: unless-stopped
+    volumes:
+      - memos_data:/var/opt/memos
+    ports:
+      - "5230:5230"
+
+  stirling-pdf:
+    image: stirlingtools/stirling-pdf:latest
+    container_name: stirling-pdf
+    restart: unless-stopped
+    environment:
+      - DOCKER_ENABLE_SECURITY=false
+      - LANGS=es_ES,en_US
+    volumes:
+      - stirling_configs:/configs
+    ports:
+      - "8084:8080"
+
+volumes:
+  seafile_mysql:
+  seafile_data:
+  radicale_data:
+  vikunja_files:
+  vikunja_db:
+  planka_db:
+  planka_avatars:
+  planka_attachments:
+  memos_data:
+  stirling_configs:
