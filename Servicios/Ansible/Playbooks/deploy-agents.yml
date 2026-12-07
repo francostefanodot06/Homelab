@@ -1,5 +1,5 @@
 ---
-- name: Desplegar agentes de observabilidad y seguridad en la flota
+- name: Desplegar agentes de observabilidad y seguridad en la flota Linux
   hosts: homelab_fleet
   become: true
   vars:
@@ -7,9 +7,13 @@
     loki_push_url: "http://10.0.10.21:3100/loki/api/v1/push"
 
   tasks:
-    - name: Instalar prometheus-node-exporter
+    - name: Instalar dependencias base y prometheus-node-exporter
       ansible.builtin.apt:
-        name: prometheus-node-exporter
+        name:
+          - curl
+          - gnupg
+          - apt-transport-https
+          - prometheus-node-exporter
         state: present
         update_cache: true
 
@@ -19,9 +23,64 @@
         enabled: true
         state: started
 
-    - name: Asegurar agente de Wazuh activo
+    - name: Crear directorio de configuración de Promtail
+      ansible.builtin.file:
+        path: /etc/promtail
+        state: directory
+        mode: "0755"
+
+    - name: Configurar Promtail para envío de logs de autenticación a Loki
+      ansible.builtin.copy:
+        dest: /etc/promtail/config.yml
+        mode: "0644"
+        content: |
+          server:
+            http_listen_port: 9080
+            grpc_listen_port: 0
+          positions:
+            filename: /tmp/positions.yaml
+          clients:
+            - url: {{ loki_push_url }}
+          scrape_configs:
+            - job_name: system_auth
+              static_configs:
+                - targets: [localhost]
+                  labels:
+                    job: authlogs
+                    host: {{ inventory_hostname }}
+                    __path__: /var/log/auth.log
+      notify: Restart Promtail
+
+    - name: Importar clave GPG oficial de Wazuh
+      ansible.builtin.shell: |
+        curl -s https://packages.wazuh.com/key/GPG-KEY-WAZUH | gpg --no-default-keyring --keyring gnupg-ring:/usr/share/keyrings/wazuh.gpg --import && chmod 644 /usr/share/keyrings/wazuh.gpg
+      args:
+        creates: /usr/share/keyrings/wazuh.gpg
+
+    - name: Agregar repositorio oficial de Wazuh 4.x
+      ansible.builtin.apt_repository:
+        repo: "deb [signed-by=/usr/share/keyrings/wazuh.gpg] https://packages.wazuh.com/4.x/apt/ stable main"
+        state: present
+        filename: wazuh
+
+    - name: Instalar y registrar wazuh-agent contra el Manager
+      ansible.builtin.apt:
+        name: wazuh-agent
+        state: present
+        update_cache: true
+      environment:
+        WAZUH_MANAGER: "{{ wazuh_manager_ip }}"
+        WAZUH_AGENT_NAME: "{{ inventory_hostname }}"
+
+    - name: Habilitar e iniciar servicio wazuh-agent
       ansible.builtin.systemd:
         name: wazuh-agent
+        daemon_reload: true
         enabled: true
         state: started
-      ignore_errors: true
+
+  handlers:
+    - name: Restart Promtail
+      ansible.builtin.systemd:
+        name: promtail
+        state: restarted
