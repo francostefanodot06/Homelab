@@ -1,0 +1,27 @@
+---
+- name: Desplegar agentes de observabilidad y seguridad en la flota
+  hosts: homelab_fleet
+  become: true
+  vars:
+    wazuh_manager_ip: "10.0.10.41"
+    loki_push_url: "http://10.0.10.21:3100/loki/api/v1/push"
+
+  tasks:
+    - name: Instalar prometheus-node-exporter
+      ansible.builtin.apt:
+        name: prometheus-node-exporter
+        state: present
+        update_cache: true
+
+    - name: Habilitar e iniciar prometheus-node-exporter
+      ansible.builtin.systemd:
+        name: prometheus-node-exporter
+        enabled: true
+        state: started
+
+    - name: Asegurar agente de Wazuh activo
+      ansible.builtin.systemd:
+        name: wazuh-agent
+        enabled: true
+        state: started
+      ignore_errors: true
