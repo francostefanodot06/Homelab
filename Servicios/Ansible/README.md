@@ -28,7 +28,7 @@ En lugar de depender de credenciales por defecto expuestas a la red, este playbo
 - **Identidad:** Inyecta automáticamente la llave pública SSH (`semaphore_key.pub`) de Ansible Semaphore para delegar la gestión continua.
 - **Redes:** Habilita dispositivos TUN (`/dev/net/tun`) en la configuración del LXC y despliega Tailscale para acceso sobre la red Mesh.
 
-### Fase 3: Despliegue de Agentes y Seguridad (`Playbooks/deploy-agents.yml`)
+### Fase 3: Despliegue de Agentes y Seguridad (`Playbooks/monitoring-siem-agents.yml`)
 - **Telemetría de Sistema y Logs:** Instala y habilita `prometheus-node-exporter` y `promtail` apuntando al stack central de Prometheus y Grafana Loki.
 - **Seguridad HIDS/FIM:** Registra automáticamente nuevos hosts y LXCs como agentes en el servidor **Wazuh SIEM** ubicado en `frankbluelab`.
 
@@ -45,5 +45,5 @@ En lugar de depender de credenciales por defecto expuestas a la red, este playbo
 
 ```bash
 cp inventory.example.ini inventory.ini
-ansible-playbook -i inventory.ini Playbooks/deploy-agents.yml
+ansible-playbook -i inventory.ini Playbooks/monitoring-siem-agents.yml
 ```
