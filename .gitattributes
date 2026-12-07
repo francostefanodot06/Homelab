@@ -1,2 +1,4 @@
 *.yml linguist-language=YAML linguist-detectable=true
 *.yaml linguist-language=YAML linguist-detectable=true
+*.tf linguist-language=HCL linguist-detectable=true
+*.hcl linguist-language=HCL linguist-detectable=true
