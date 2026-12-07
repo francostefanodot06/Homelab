@@ -8,7 +8,7 @@ Sistema de gestión, monitorización eléctrica y apagado ordenado del clúster 
 
 La implementación corre de forma nativa sobre el hipervisor principal y coordina el apagado de ambos nodos del clúster ante cortes prolongados de suministro eléctrico:
 
-- **Nodo Master (`frankdevlab` — `netserver`):** Conectado por USB al UPS, ejecuta el driver `nutdrv_qx`, el servidor `upsd` y el monitor `upsmon` con orquestación de eventos mediante `upssched`.
+- **Nodo Master (`frankdevlab` — `netserver`):** Conectado por USB al UPS, ejecuta el driver `nutdrv_qx`, el servidor `upsd` y el monitor `upsmon` con orquestación de eventos mediante [`upssched-cmd`](/Servicios/Proxmox/UPS-NUT/upssched-cmd).
 - **Nodo Secundario (`frankbluelab` — `netclient`):** Consulta el estado del UPS por red interna mediante `upsmon` y recibe la orden de apagado preventivo antes que el nodo principal.
 - **Telemetría (`nut_exporter`):** Contenedor Docker definido en [`docker-compose.yaml`](/Servicios/Proxmox/UPS-NUT/docker-compose.yaml) que expone métricas en el puerto `9199` hacia **Prometheus** y **Grafana**.
 - **UPS:** Lyonn 1200VA (`offline / line interactive`) · **Protocolo:** `Voltronic-QS-Hex 0.10` · **Driver:** `nutdrv_qx` (`2.8.1`).
@@ -17,7 +17,7 @@ La implementación corre de forma nativa sobre el hipervisor principal y coordin
 
 ## ⏱️ Secuencia de Contingencia y Apagado Escalonado (`upssched`)
 
-Ante una pérdida de alimentación de línea, `upsmon` dispara el script de eventos (`NOTIFYCMD /usr/sbin/upssched`) siguiendo una ventana escalonada para proteger la integridad de los pools **ZFS**:
+Ante una pérdida de alimentación de línea, `upsmon` dispara el script de eventos [`upssched-cmd`](/Servicios/Proxmox/UPS-NUT/upssched-cmd) (`NOTIFYCMD /usr/sbin/upssched`) siguiendo una ventana escalonada para proteger la integridad de los pools **ZFS**:
 
 1. **Corte Detectado (`ONBATT` — `0s`):** Envío inmediato de alerta push con prioridad urgente vía **ntfy** hacia dispositivos móviles.
 2. **Minuto 5 (`300s`):** Apagado remoto limpio del nodo secundario `frankbluelab` (SecOps & Edge).
@@ -55,7 +55,7 @@ Tanto `upsc lyonn` como el exporter de Prometheus (`nut_exporter` en puerto `919
 Para exportar estas variables hacia **Prometheus** y visualizar históricos en **Grafana**:
 
 ```bash
-# Definir NUT_EXPORTER_SERVER con la IP interna del nodo Master en .env
+# Definir NUT_EXPORTER_SERVER con la IP interna del nodo Master
 docker compose up -d
 ```
 
@@ -78,7 +78,7 @@ journalctl -u nut-monitor -n 30 --no-pager
 
 ## 🔐 Seguridad y Archivos de Configuración
 
-Los archivos activos en `/etc/nut/` (`nut.conf`, `ups.conf`, `upsd.conf`, `upsd.users`, `upsmon.conf` y `upssched.conf`) se mantienen fuera del repositorio público para no exponer usuarios de monitorización, contraseñas de `upsd.users`, direcciones IP internas ni tokens de notificación de `ntfy`.
+Los archivos activos en `/etc/nut/` (`nut.conf`, `ups.conf`, `upsd.conf`, `upsd.users`, `upsmon.conf` y `upssched.conf`) se mantienen fuera del repositorio público para no exponer usuarios de monitorización, contraseñas de `upsd.users`, direcciones IP internas ni tokens de notificación de `ntfy`. En esta carpeta se incluyen plantillas sanitizadas ([`ups.conf`](/Servicios/Proxmox/UPS-NUT/ups.conf), [`upsmon.example.conf`](/Servicios/Proxmox/UPS-NUT/upsmon.example.conf) y [`upssched-cmd`](/Servicios/Proxmox/UPS-NUT/upssched-cmd)).
 
 ---
 
