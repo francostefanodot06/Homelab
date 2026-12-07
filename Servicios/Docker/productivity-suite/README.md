@@ -69,7 +69,7 @@ flowchart TB
 ## 🖼️ Vistas de los Servicios en Producción
 
 ### 📁 Nube Privada y Sincronización (`Seafile`)
-![Interfaz de Seafile](/Servicios/Assets/seafile.png)
+![Interfaz de Seafile](/Servicios/Assets/Seafile.png)
 
 ### ✅ Planificación Operativa (`Vikunja`) & Tableros Kanban (`Planka`)
 | Gestión de Tareas (`Vikunja`) | Flujo Kanban de Infraestructura (`Planka`) |
