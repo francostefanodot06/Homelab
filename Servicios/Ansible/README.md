@@ -38,7 +38,7 @@ En lugar de depender de credenciales por defecto expuestas a la red, este playbo
 ### Fase 5: Mantenimiento Continuo (`Playbooks/docker-update.yml`)
 - Orquesta el ciclo de vida de los stacks contenerizados ejecutando **Watchtower** de manera efímera mediante los flags `--run-once` y `--cleanup`, manteniendo las imágenes actualizadas sin dejar procesos residuales.
 
-### Fase 6: Sincronización de Monitoreo Sintético (`Playbooks/sync_uptime_kuma.yml`)
+### Fase 6: Sincronización de Monitoreo Sintético (`Playbooks/uptime-kuma-sync.yml`)
 - Aprovisiona y actualiza de forma idempotente vía API los checks HTTP/TCP/Ping de los servicios críticos en **Uptime Kuma**.
 
 ## 🚀 Ejecución Manual (Fuera de Semaphore)
