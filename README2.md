@@ -205,7 +205,7 @@ Homelab/
 ## 📸 Vistas del Entorno
 
 ### Dashboard Principal (`Homepage` — Infraestructura, Observabilidad & Multimedia)
-![Homepage Infraestructura](docs/img/homepage-dashboard.png)
+![Homepage Infraestructura](Homelab/Servicios/Assets/homepage-dashboard.png)
 
 ### Suite Modular de Productividad & Aplicaciones (`Seafile`, `Vikunja`, `Planka`, `Memos`, `Stirling-PDF`)
 ![Homepage Aplicaciones](docs/img/homepage-apps.png)
