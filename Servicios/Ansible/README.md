@@ -1,24 +1,24 @@
-# # 🏗️ Infraestructura como Código (IaC) y Automatización CI/CD
+# 🏗️ Infraestructura como Código (IaC) y Automatización CI/CD
 
-Este módulo implementa **Infraestructura como Código (IaC)** para eliminar intervenciones manuales y garantizar despliegues reproducibles sobre el clúster **Proxmox VE** de dos nodos (`frankdevlab` y `frankbluelab`). Se utiliza **Ansible** para el aprovisionamiento declarativo de contenedores LXC (Debian 12/13) y **Semaphore UI** (sincronizado con **Forgejo**) como motor de ejecución CI/CD.
+Este módulo implementa **Infraestructura como Código (IaC)** para eliminar intervenciones manuales y garantizar despliegues reproducibles sobre el clúster **Proxmox VE** de dos nodos (`frankdevlab` y `frankbluelab`). Se utiliza **Ansible** para el aprovisionamiento declarativo de contenedores LXC (Debian 12/13) y **Semaphore UI** (sincronizado con **Forgejo** y **GitHub**) como motor de ejecución CI/CD.
 
 ![Ejecución de Tareas en Semaphore](/Servicios/Assets/tareas-semaphore.png)
 
-*Interfaz de Task Templates en Semaphore evidenciando la ejecución de los pipelines de creación, hardening, despliegue de agentes y mantenimiento.*
+*Interfaz de Task Templates en Semaphore evidenciando la ejecución de los pipelines de creación, hardening, despliegue de agentes y sincronización sobre FrankDevLab y FrankBlueLab.*
 
 ## 🛠️ Stack Tecnológico
 - **Hipervisor Multi-Nodo:** Proxmox VE (`frankdevlab` y `frankbluelab`).
-- **Control de Versiones & CI/CD:** Forgejo (repositorios Git self-hosted) + Ansible Semaphore.
+- **Control de Versiones & CI/CD:** Forgejo / GitHub + Ansible Semaphore.
 - **Gestión de Configuración:** Ansible (`community.general.proxmox`, `community.docker`, `lucasheld.uptime_kuma`).
 - **Seguridad y Redes:** Hardening de OpenSSH, Fail2ban, Tailscale VPN Mesh y Wazuh Agent (HIDS/FIM).
 - **Observabilidad & Contenedores:** Prometheus `node_exporter`, Grafana `promtail`, `portainer_agent` y actualizaciones efímeras con Watchtower.
 
 ## 📂 Arquitectura del Pipeline y Playbooks
 
-El flujo de trabajo automatizado dentro de `Playbooks/` cubre todo el ciclo de vida de la infraestructura:
+El flujo de trabajo automatizado dentro de `Playbooks/` cubre todo el ciclo de vida de ambos nodos del clúster:
 
 ### Fase 1: Aprovisionamiento de Infraestructura (`Playbooks/lxc-api-create.yml`)
-- Interactúa directamente con la API REST de Proxmox VE para aprovisionar contenedores LXC sin necesidad de acceso SSH previo.
+- Interactúa directamente con la API REST de Proxmox VE para aprovisionar contenedores LXC tanto en `frankdevlab` como en `frankbluelab` sin necesidad de acceso SSH previo.
 - Asigna recursos dinámicamente (CPU, RAM, disco y red) e inyecta la directiva `nesting=1` para soportar cargas de trabajo con Docker.
 
 ### Fase 2: Hardening y Configuración Zero-Network (`Playbooks/lxc-provision.yml`)
@@ -28,11 +28,11 @@ En lugar de depender de credenciales por defecto expuestas a la red, este playbo
 - **Identidad:** Inyecta automáticamente la llave pública SSH (`semaphore_key.pub`) de Ansible Semaphore para delegar la gestión continua.
 - **Redes:** Habilita dispositivos TUN (`/dev/net/tun`) en la configuración del LXC y despliega Tailscale para acceso sobre la red Mesh.
 
-### Fase 3: Despliegue de Agentes y Seguridad (`Playbooks/monitoring-siem-agents.yml`)
+### Fase 3: Agentes de Monitoreo y Seguridad (`Playbooks/monitoring-siem-agents.yml`)
 - **Telemetría de Sistema y Logs:** Instala y habilita `prometheus-node-exporter` y `promtail` apuntando al stack central de Prometheus y Grafana Loki.
-- **Seguridad HIDS/FIM:** Registra automáticamente nuevos hosts y LXCs como agentes en el servidor **Wazuh SIEM** ubicado en `frankbluelab`.
+- **Seguridad HIDS/FIM:** Registra automáticamente los nodos y contenedores LXC de `frankdevlab` y `frankbluelab` en el servidor **Wazuh SIEM**.
 
-### Fase 4: Plano de Control Docker (`Playbooks/deploy-portainer-agent.yml`)
+### Fase 4: Plano de Control Docker (`Playbooks/portainer-agent.yml`)
 - Despliega `portainer_agent` en los entornos Docker secundarios para administrarlos centralizadamente desde Portainer CE.
 
 ### Fase 5: Mantenimiento Continuo (`Playbooks/docker-update.yml`)
