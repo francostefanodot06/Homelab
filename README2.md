@@ -216,7 +216,7 @@ Homelab/
 
 ```mermaid
 flowchart LR
-    subgraph Flota["Flota Monitoreada (22 Agentes Activos)"]
+    subgraph Flota["Flota Monitoreada (21 Agentes Activos)"]
         DevLab["🖥️ frankdevlab<br/>Host Proxmox VE + 13 LXCs"]
         BlueLab["🛡️ frankbluelab<br/>Host Proxmox VE + 7 LXCs"]
     end
