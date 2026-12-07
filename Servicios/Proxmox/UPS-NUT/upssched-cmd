@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+NTFY_URL="${NTFY_URL:-http://10.0.10.20:8085/homelab-alerts}"
+BLUELAB_HOST="${BLUELAB_HOST:-10.0.10.11}"
+
+case "${1:-}" in
+  onbatt)
+    curl -s -H "Title: Corte de Luz Detectado (UPS en Bateria)" \
+         -H "Priority: urgent" \
+         -H "Tags: zap,warning" \
+         -d "El cluster Proxmox paso a bateria. Apagado programado en 5m (BlueLab) y 6m (DevLab)." \
+         "${NTFY_URL}" || true
+    ;;
+  online)
+    curl -s -H "Title: Suministro Electrico Restaurado" \
+         -H "Priority: high" \
+         -H "Tags: white_check_mark" \
+         -d "Energia de red restablecida. Temporizadores de apagado cancelados." \
+         "${NTFY_URL}" || true
+    ;;
+  shutdown_bluelab)
+    ssh -o ConnectTimeout=5 "root@${BLUELAB_HOST}" "shutdown -h now" || true
+    ;;
+  shutdown_devlab)
+    /sbin/shutdown -h now
+    ;;
+esac
