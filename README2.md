@@ -210,9 +210,9 @@ Homelab/
 ### Suite Modular de Productividad & Aplicaciones (`Seafile`, `Vikunja`, `Planka`, `Memos`, `Stirling-PDF`)
 ![Homepage Aplicaciones](/Servicios/Assets/homepage-apps.png)
 
-### Seguridad y Detección de Intrusiones (`Wazuh SIEM` — 22 Agentes)
+### Seguridad y Detección de Intrusiones (`Wazuh SIEM` — 21 Agentes)
 ![Wazuh SIEM]
-### Seguridad y Detección de Intrusiones (`Wazuh SIEM` — 22 Agentes)
+### Seguridad y Detección de Intrusiones (`Wazuh SIEM` — 21 Agentes)
 
 ```mermaid
 flowchart LR
