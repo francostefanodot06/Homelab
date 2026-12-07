@@ -122,7 +122,7 @@ Para evitar otorgar acceso directo de shell a modelos LLM locales, toda la inter
 | :--- | :---: | :--- | :--- | :--- | :--- |
 | **Prometheus** | <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/svg/prometheus.svg" width="24"/> | `frankdevlab` | LXC Docker | `TCP 9090` | Recolección de series temporales sobre **24+ endpoints activos** (`node_exporter`, `cAdvisor` y `nut_exporter`). |
 | **Grafana** | <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/svg/grafana.svg" width="24"/> | `frankdevlab` | LXC Docker | `TCP 3000` | Dashboards unificados de métricas de hardware, contenedores, almacenamiento SMART y autonomía de UPS. |
-| **Loki + Promtail** | <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/svg/grafana-loki.svg" width="24"/> | Flota Completa | Docker + Agentes | `TCP 3100` | Agregación centralizada de logs de `systemd-journal`, `/var/log/auth.log` y salidas de contenedores. |
+| **Loki + Promtail** | <img src="https://cdn.jsdelivr.net/gh/selfhst/icons@main/webp/loki.webp" width="24"/> | Flota Completa | Docker + Agentes | `TCP 3100` | Agregación centralizada de logs de `systemd-journal`, `/var/log/auth.log` y salidas de contenedores. |
 | **cAdvisor** | <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/svg/docker.svg" width="24"/> | `frankdevlab` | LXC Docker | `TCP 8080` | Telemetría granular de CPU, memoria, I/O y red por contenedor Docker. |
 | **Uptime Kuma** | <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/svg/uptime-kuma.svg" width="24"/> | `frankbluelab` | LXC | `TCP 3001` | Monitoreo sintético HTTP/TCP/ICMP sobre **46 endpoints** con disponibilidad sostenida del **100%** y alertas push. |
 
