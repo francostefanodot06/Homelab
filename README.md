@@ -160,21 +160,22 @@ Para evitar otorgar acceso directo de shell a modelos LLM locales, toda la inter
 
 ---
 
-## 🤖 Arquitectura AIOps & MCP Tools (`Puck + Hermes FastMCP`)
+## 🤖 Arquitectura AIOps & MCP Tools (`Hermes FastMCP` + `Puck SRE`)
+
+Para evitar otorgar acceso directo de shell a modelos LLM locales, la interacción entre los agentes de IA y la infraestructura se divide en dos capas desacopladas con principio de mínimo privilegio:
 
 ```mermaid
 flowchart LR
-    UI[Open WebUI / CLI Agent] --> LLM[Ollama Local LLM]
-    LLM <-->|Function Calling| Puck[Puck Middleware<br/>agente_homelab.py · FastAPI + SQLite]
-    MCPClient[Agentes Compatibles MCP] <-->|Model Context Protocol| Hermes[Hermes FastMCP Bridge<br/>Read-Only SRE Tools]
-    Hermes -->|REST API + API Key| Puck
+    UI["💬 Open WebUI / Cliente MCP"] --> LLM["🧠 Ollama Local LLM"]
+    LLM <-->|"Model Context Protocol"| Hermes["🪽 Hermes FastMCP Bridge\n(Servicios/Hermes-MCP · Read-Only)"]
+    LLM <-->|"Function Calling"| Puck["🤖 Puck SRE Middleware\n(Repo: Puck_Assistant · FastAPI + SQLite)"]
 
-    Puck -->|Multi-Env API| Portainer[Portainer CE<br/>5 Entornos Docker]
-    Puck -->|REST API| PVE[Proxmox VE & Grafana]
-    Puck -->|Tasks / Kanban / Notes| Prod[Vikunja · Planka · Memos]
-    Puck -->|Subprocess & Media| Desktop[Desktop Control Linux]
-    Puck -->|Alertas| Alerts[ntfy & Discord Webhooks]
+    Hermes -->|"GET / Read-Only Tokens"| Infra["🖥️ Portainer (5 Envs) · Prometheus · Proxmox VE"]
+    Puck -->|"Orquestación & Productividad"| Ops["📋 Vikunja · Planka · Memos · Alertas ntfy/Discord"]
 ```
+
+* **`Hermes MCP Bridge` ([`/Servicios/Hermes-MCP`](/Servicios/Hermes-MCP)):** Servidor **FastMCP** de **solo lectura** alojado en este repositorio que expone herramientas auditadas (`get_docker_fleet_status`, `get_proxmox_nodes_status`, `get_prometheus_targets_health`, `query_prometheus_metric`) mediante tokens de auditoría sin capacidad de mutación.
+* **`Puck SRE Assistant` ([`francostefanodot06/Puck_Assistant`](https://github.com/francostefanodot06/Puck_Assistant)):** Proyecto independiente construido en **FastAPI + SQLite** que gestiona memoria operativa persistente, integración con tareas/Kanban/notas (**Vikunja**, **Planka**, **Memos**) y despacho de alertas en tiempo real.
 
 * **Capacidades implementadas en el ecosistema Puck + Hermes**:
   * **Observabilidad Multi-Entorno (`Portainer API`)**: Descubre dinámicamente los **5 entornos Docker** del clúster para listar contenedores, estados de salud, imágenes y diagnósticos sin necesidad de SSH.
