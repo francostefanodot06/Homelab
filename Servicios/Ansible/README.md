@@ -1,31 +1,45 @@
 # 🏗️ Infraestructura como Código (IaC) y Automatización CI/CD
 
-Este módulo implementa **Infraestructura como Código (IaC)** para eliminar intervenciones manuales y lograr despliegues predecibles en un entorno **Proxmox VE**[cite: 2]. Se utiliza **Ansible** para la configuración declarativa de los contenedores LXC (Debian 12) y **Ansible Semaphore** como motor de ejecución (CI/CD)[cite: 2].
+Este módulo implementa **Infraestructura como Código (IaC)** para eliminar intervenciones manuales y garantizar despliegues reproducibles sobre el clúster **Proxmox VE** de dos nodos (`frankdevlab` y `frankbluelab`). Se utiliza **Ansible** para el aprovisionamiento declarativo de contenedores LXC (Debian 12/13) y **Semaphore UI** (sincronizado con **Forgejo**) como motor de ejecución CI/CD.
 
 ![Ejecución de Tareas en Semaphore](/Servicios/Assets/tareas-semaphore.png)
 
-*Interfaz de Task Templates en Semaphore evidenciando la correcta ejecución de los pipelines de creación, aprovisionamiento y actualización[cite: 1].*
+*Interfaz de Task Templates en Semaphore evidenciando la ejecución de los pipelines de creación, hardening, despliegue de agentes y actualización.*
 
 ## 🛠️ Stack Tecnológico
-* **Hipervisor:** Proxmox VE[cite: 2].
-* **Gestión de Configuración:** Ansible y la colección `community.general.proxmox`[cite: 2].
-* **Seguridad y Redes:** Hardening de OpenSSH, Fail2ban y Tailscale para VPN Mesh[cite: 2].
-* **Manejo de Contenedores:** Docker administrado mediante actualizaciones efímeras con Watchtower[cite: 2].
+- **Hipervisor Multi-Nodo:** Proxmox VE (`frankdevlab` y `frankbluelab`).
+- **Control de Versiones & CI/CD:** Forgejo (repositorios Git self-hosted) + Ansible Semaphore.
+- **Gestión de Configuración:** Ansible (`community.general.proxmox`, `community.docker`).
+- **Seguridad y Redes:** Hardening de OpenSSH, Fail2ban, WireGuard / Tailscale VPN Mesh y Wazuh Agent (HIDS/FIM).
+- **Observabilidad & Contenedores:** Prometheus `node_exporter`, Grafana `promtail`, `portainer_agent` y actualizaciones efímeras con Watchtower.
 
 ## 📂 Arquitectura del Pipeline y Playbooks
 
-El flujo de trabajo automatizado se divide en tres fases para garantizar la idempotencia, el aislamiento y la seguridad desde el primer segundo de vida del servidor[cite: 2]:
+El flujo de trabajo automatizado dentro de `Playbooks/` se divide en cuatro fases para garantizar idempotencia, aislamiento y observabilidad desde el primer minuto de vida de cada contenedor:
 
-### Fase 1: Aprovisionamiento de Infraestructura (`lxc-api-create.yml`)
-* Interactúa directamente con la API de Proxmox para aprovisionar contenedores sin necesidad de acceso SSH previo[cite: 2, 3].
-* Asigna recursos dinámicamente e inyecta la directiva `nesting=1` para soportar cargas de trabajo de Docker[cite: 2, 3].
+### Fase 1: Aprovisionamiento de Infraestructura (`Playbooks/lxc-api-create.yml`)
+- Interactúa directamente con la API REST de Proxmox VE para aprovisionar contenedores LXC sin necesidad de acceso SSH previo.
+- Asigna recursos dinámicamente (CPU, RAM, disco y red) sobre el nodo destino e inyecta la directiva `nesting=1` para soportar cargas de trabajo con Docker.
 
-### Fase 2: Hardening y Configuración (`lxc-provision.yml`)
-En lugar de depender de credenciales por defecto expuestas a la red, este playbook se ejecuta a través del host físico utilizando comandos `pct exec` para un aprovisionamiento "Zero-Network"[cite: 2, 4].
-* **Sincronización:** Establece la zona horaria del contenedor en `America/Argentina/Buenos_Aires`[cite: 4].
-* **Seguridad Perimetral:** Instala Fail2ban y deshabilita la autenticación por contraseña (`PasswordAuthentication no`) y el acceso root (`PermitRootLogin prohibit-password`) en SSH[cite: 2, 4].
-* **Identidad:** Inyecta automáticamente la llave pública SSH (`semaphore_key.pub`) de Ansible Semaphore para delegar el control seguro[cite: 4].
-* **Redes:** Habilita los dispositivos TUN (`/dev/net/tun`) en la configuración del LXC y despliega Tailscale para acceso a través de la red Mesh[cite: 4].
+### Fase 2: Hardening y Configuración Zero-Network (`Playbooks/lxc-provision.yml`)
+En lugar de depender de credenciales por defecto expuestas a la red, este playbook se ejecuta a través del host físico mediante `pct exec`:
+- **Sincronización:** Establece la zona horaria del contenedor en `America/Argentina/Buenos_Aires`.
+- **Seguridad Perimetral:** Instala Fail2ban y endurece OpenSSH deshabilitando la autenticación por contraseña (`PasswordAuthentication no`) y el acceso root directo (`PermitRootLogin prohibit-password`).
+- **Identidad:** Inyecta automáticamente la llave pública SSH (`semaphore_key.pub`) de Ansible Semaphore para delegar la gestión continua.
+- **Redes:** Habilita dispositivos TUN (`/dev/net/tun`) en la configuración del LXC y despliega Tailscale para acceso sobre la red Mesh.
 
-### Fase 3: Mantenimiento Continuo (`docker-update.yml`)
-* Orquesta el ciclo de vida de los servicios contenerizados ejecutando **Watchtower** de manera efímera mediante los comandos `--run-once` y `--cleanup`[cite: 2, 5]. Esto mantiene las imágenes de Docker actualizadas sin dejar procesos residuales en ejecución[cite: 2, 5].
+### Fase 3: Mantenimiento Continuo de Contenedores (`Playbooks/docker-update.yml`)
+- Orquesta el ciclo de vida de los stacks contenerizados ejecutando **Watchtower** de manera efímera mediante los flags `--run-once` y `--cleanup`.
+- Mantiene actualizadas las imágenes Docker en los distintos entornos sin dejar procesos residuales consumiendo recursos.
+
+### Fase 4: Despliegue de Agentes y Observabilidad (`Playbooks/deploy-agents.yml`)
+- **Telemetría de Sistema y Logs:** Instala y habilita `prometheus-node-exporter` y `promtail` apuntando al stack central de Prometheus y Grafana Loki.
+- **Seguridad HIDS/FIM:** Registra automáticamente nuevos hosts y LXCs como agentes en el servidor **Wazuh SIEM** ubicado en `frankbluelab`.
+- **Plano de Control Docker:** Despliega `portainer_agent` en los entornos Docker secundarios para administrarlos centralizadamente desde Portainer CE.
+
+## 🚀 Ejecución Manual (Fuera de Semaphore)
+
+```bash
+cp inventory.example.ini inventory.ini
+ansible-playbook -i inventory.ini Playbooks/deploy-agents.yml
+```
