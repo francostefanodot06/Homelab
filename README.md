@@ -113,7 +113,7 @@ Cada servicio que agrego está documentado para registrar el proceso de instalac
   <em>Imagen de parte de la observabilidad en el dashboard en Home Page</em>
 </p>
 <p align="center">
-  <img src="Servicios/Assets/home-infraestructura.webp" alt="Sector Infraestructura" width="100%">
+  <img src="Servicios/Assets/homepage-dashboard.png" alt="Sector Infraestructura" width="100%">
   <br>
   <em>Imagen de parte de la infraestructura en el dashboard en Home Page</em>
 </p>
