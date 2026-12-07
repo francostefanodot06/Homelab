@@ -188,16 +188,21 @@ flowchart LR
 
 ```text
 Homelab/
-├── README.md                                  # Documentación principal de la arquitectura
-├── .gitignore                                 # Exclusión estricta de .env, inventarios reales y llaves
-├── docs/
-│   ├── arquitectura-homelab.excalidraw        # Diagrama editable en Excalidraw
-│   └── img/                                   # Capturas sanitizadas del clúster
+├── README.md                              # Documentación principal de la arquitectura
+├── LICENSE                                # Licencia MIT
 └── Servicios/
-    ├── Ansible/                               # Playbooks de aprovisionamiento, hardening y agentes
-    ├── Docker/                                # Stacks Compose parametrizados (.env.example)
-    ├── NUT-UPS/                               # Configuración Master/Netclient y scripts upssched
-    └── Puck-SRE/                              # Middleware FastAPI, puente FastMCP y plantillas .env
+    ├── Assets/                            # Capturas sanitizadas de dashboards y servicios
+    ├── AdGuardHome/                       # Split-DNS interno y bloqueo perimetral
+    ├── Ansible/                           # Playbooks de aprovisionamiento, hardening y agentes
+    ├── Docker/                            # Stacks Compose (observabilidad, productivity-suite, etc.)
+    ├── Element-Synapse/                   # Mensajería privada self-hosted (Matrix)
+    ├── Forgejo/                           # Control de versiones Git self-hosted y origen CI/CD
+    ├── Hermes-MCP/                        # Servidor FastMCP de solo lectura para telemetría
+    ├── MikroTik/                          # Core routing RouterOS 7 y túneles WireGuard VPN
+    ├── Nginx Proxy Manager/               # Reverse proxy TLS + protección activa CrowdSec IPS
+    ├── Proxmox/                           # Clúster multi-nodo (Homeking), Tailscale y UPS-NUT
+    ├── UptimeKuma/                        # Monitoreo sintético de disponibilidad (46+ servicios)
+    └── Wazuh-SIEM/                        # Detección de intrusiones HIDS, FIM y auditoría (21 agentes)
 ```
 
 ---
