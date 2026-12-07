@@ -1,0 +1,29 @@
+---
+- name: Sincronizar monitores críticos en Uptime Kuma vía API
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    kuma_url: "{{ lookup('env', 'UPTIME_KUMA_URL') | default('http://10.0.10.15:3001', true) }}"
+    kuma_user: "{{ lookup('env', 'UPTIME_KUMA_USER') }}"
+    kuma_pass: "{{ lookup('env', 'UPTIME_KUMA_PASS') }}"
+    monitores_criticos:
+      - { name: "Proxmox VE - frankdevlab", type: "http", url: "https://10.0.10.10:8006" }
+      - { name: "Proxmox VE - frankbluelab", type: "http", url: "https://10.0.10.11:8006" }
+      - { name: "Wazuh SIEM Dashboard", type: "http", url: "https://10.0.10.41" }
+      - { name: "Grafana Observability", type: "http", url: "http://10.0.10.21:3000" }
+      - { name: "Puck SRE FastAPI", type: "http", url: "http://10.0.10.24:8000/health" }
+
+  tasks:
+    - name: Registrar o actualizar monitores de forma idempotente
+      lucasheld.uptime_kuma.monitor:
+        api_url: "{{ kuma_url }}"
+        api_username: "{{ kuma_user }}"
+        api_password: "{{ kuma_pass }}"
+        name: "{{ item.name }}"
+        type: "{{ item.type }}"
+        url: "{{ item.url }}"
+        ignoreTls: true
+        interval: 60
+        state: present
+      loop: "{{ monitores_criticos }}"
