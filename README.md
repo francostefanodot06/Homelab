@@ -210,31 +210,6 @@ Homelab/
 ### Suite Modular de Productividad & Aplicaciones (`Seafile`, `Vikunja`, `Planka`, `Memos`, `Stirling-PDF`)
 ![Homepage Aplicaciones](/Servicios/Assets/homepage-apps.png)
 
-### Seguridad y Detección de Intrusiones (`Wazuh SIEM` — 21 Agentes)
-![Wazuh SIEM]
-### Seguridad y Detección de Intrusiones (`Wazuh SIEM` — 21 Agentes)
-
-```mermaid
-flowchart LR
-    subgraph Flota["Flota Monitoreada (21 Agentes Activos)"]
-        DevLab["🖥️ frankdevlab<br/>Host Proxmox VE + 13 LXCs"]
-        BlueLab["🛡️ frankbluelab<br/>Host Proxmox VE + 7 LXCs"]
-    end
-
-    subgraph SIEM["Wazuh SIEM Stack (LXC Dedicado · frankbluelab)"]
-        Manager["⚙️ Wazuh Manager<br/>HIDS · FIM · Auditoría SSH/sudo"]
-        Indexer["🗄️ Wazuh Indexer<br/>Almacenamiento & Correlación"]
-        Dash["📊 Wazuh Dashboard<br/>Acceso TLS vía NPM + Authentik"]
-    end
-
-    Alerts["🔔 Pipeline de Alertas<br/>ntfy · Discord · Puck SRE"]
-
-    DevLab -->|"Telemetría cifrada<br/>TCP 1514 / 1515"| Manager
-    BlueLab -->|"Telemetría cifrada<br/>TCP 1514 / 1515"| Manager
-    Manager --> Indexer
-    Indexer --> Dash
-    Manager -->|"Eventos Críticos"| Alerts
-```
 
 ---
 
