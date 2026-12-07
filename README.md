@@ -188,20 +188,38 @@ flowchart LR
 
 ```text
 Homelab/
-├── README.md                              # Documentación principal de la arquitectura
+├── README.md                              # Documentación principal de la arquitectura del clúster
 ├── LICENSE                                # Licencia MIT
 └── Servicios/
-    ├── Assets/                            # Capturas sanitizadas de dashboards y servicios
-    ├── AdGuardHome/                       # Split-DNS interno y bloqueo perimetral
-    ├── Ansible/                           # Playbooks de aprovisionamiento, hardening y agentes
-    ├── Docker/                            # Stacks Compose (observabilidad, productivity-suite, etc.)
-    ├── Element-Synapse/                   # Mensajería privada self-hosted (Matrix)
-    ├── Forgejo/                           # Control de versiones Git self-hosted y origen CI/CD
-    ├── Hermes-MCP/                        # Servidor FastMCP de solo lectura para telemetría
-    ├── MikroTik/                          # Core routing RouterOS 7 y túneles WireGuard VPN
+    ├── AdGuardHome/                       # Split-DNS interno y bloqueo perimetral a nivel de red
+    ├── Ansible/                           # Playbooks IaC (aprovisionamiento, hardening, agentes) y Semaphore CI/CD
+    ├── Assets/                            # Capturas sanitizadas de dashboards, topologías y servicios
+    ├── Authentik/                         # Proveedor de identidad (IdP), SSO / OIDC y ForwardAuth
+    ├── Docker/                            # Stacks contenerizados desplegados con Docker Compose
+    │   ├── Excalidraw/                    # Pizarra colaborativa para diagramas de arquitectura
+    │   ├── Openwebui/                     # Interfaz web para modelos LLM locales y Function Calling
+    │   ├── SearXNG/                       # Metabuscador privado self-hosted
+    │   ├── Stack de Monitoreo/            # Prometheus, Grafana, Loki/Promtail y cAdvisor
+    │   ├── navidrome/                     # Servidor de streaming musical compatible con Subsonic
+    │   ├── ntfy/                          # Servidor self-hosted de notificaciones push en tiempo real
+    │   └── productivity-suite/            # Suite modular (Seafile, Vikunja, Planka, Memos, Radicale, Stirling-PDF)
+    ├── Element-Synapse/                   # Mensajería privada self-hosted (Matrix Synapse + Element Web)
+    ├── Forgejo/                           # Control de versiones Git self-hosted sincronizado con Semaphore
+    ├── Hermes-MCP/                        # Servidor puente FastMCP de solo lectura para telemetría
+    ├── Homepage/                          # Portal unificado de servicios con widgets en tiempo real
+    ├── Immich/                            # Respaldo y gestión multimedia de fotos y videos con ML local
+    ├── Jellyfin/                          # Servidor multimedia con transcodificación por hardware
+    ├── MikroTik/                          # Core routing RouterOS 7.25.1 y firewall stateful
+    │   └── WireGuard/                     # Túneles VPN nativos con segmentación granular de peers
     ├── Nginx Proxy Manager/               # Reverse proxy TLS + protección activa CrowdSec IPS
-    ├── Proxmox/                           # Clúster multi-nodo (Homeking), Tailscale y UPS-NUT
+    ├── Ollama/                            # Motor de inferencia local acelerado por GPU (AMD RX 9060 XT)
+    ├── PortainerCE/                       # Plano de control centralizado para los 5 entornos Docker
+    ├── Proxmox/                           # Clúster multi-nodo (Homeking: frankdevlab + frankbluelab)
+    │   ├── Tailscale/                     # Acceso remoto fuera de banda sobre tailnet privada
+    │   └── UPS-NUT/                       # Gestión eléctrica Lyonn 1200VA y apagado escalonado (upssched)
     ├── UptimeKuma/                        # Monitoreo sintético de disponibilidad (46+ servicios)
+    ├── VSCode-Continue/                   # Integración de asistencia local con LLM en IDE
+    ├── VaultWarden/                       # Bóveda self-hosted de contraseñas y secretos (Bitwarden)
     └── Wazuh-SIEM/                        # Detección de intrusiones HIDS, FIM y auditoría (21 agentes)
 ```
 
