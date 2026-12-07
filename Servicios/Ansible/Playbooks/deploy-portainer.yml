@@ -1,0 +1,17 @@
+---
+- name: Desplegar Portainer Agent en hosts Docker secundarios
+  hosts: docker_hosts
+  become: true
+
+  tasks:
+    - name: Asegurar contenedor portainer_agent activo en puerto 9001
+      community.docker.docker_container:
+        name: portainer_agent
+        image: portainer/agent:latest
+        restart_policy: always
+        published_ports:
+          - "9001:9001"
+        volumes:
+          - /var/run/docker.sock:/var/run/docker.sock
+          - /var/lib/docker/volumes:/var/lib/docker/volumes
+          - /:/host
