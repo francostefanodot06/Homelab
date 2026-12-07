@@ -49,7 +49,7 @@
 
 <!-- Live Infrastructure Scale Badges -->
 ![Cluster Nodes](https://img.shields.io/badge/Proxmox_Cluster-2_Nodos_·_20_LXCs-E57000?style=flat-square)
-![SIEM Coverage](https://img.shields.io/badge/Wazuh_SIEM-22_Agentes_Activos-00A9E0?style=flat-square)
+![SIEM Coverage](https://img.shields.io/badge/Wazuh_SIEM-21_Agentes_Activos-00A9E0?style=flat-square)
 ![Synthetic Checks](https://img.shields.io/badge/Uptime_Kuma-46_Servicios_·_100%25_Up-5CDD8B?style=flat-square)
 ![Metrics Endpoints](https://img.shields.io/badge/Prometheus-24%2B_Targets_Activos-E6522C?style=flat-square)
 ![Docker Fleet](https://img.shields.io/badge/Portainer-5_Entornos_Docker-13BEF9?style=flat-square)
