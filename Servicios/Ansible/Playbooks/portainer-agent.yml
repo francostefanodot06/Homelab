@@ -1,17 +1,60 @@
 ---
-- name: Desplegar Portainer Agent en hosts Docker secundarios
-  hosts: docker_hosts
+- name: Desplegar Docker y Portainer Agent en nodos Docker
+  hosts: docker_nodes
   become: true
+  vars:
+    agent_port: 9001
+    agent_image: portainer/agent:latest
 
   tasks:
-    - name: Asegurar contenedor portainer_agent activo en puerto 9001
-      community.docker.docker_container:
-        name: portainer_agent
-        image: portainer/agent:latest
-        restart_policy: always
-        published_ports:
-          - "9001:9001"
-        volumes:
-          - /var/run/docker.sock:/var/run/docker.sock
-          - /var/lib/docker/volumes:/var/lib/docker/volumes
-          - /:/host
+    - name: Verificar si Docker está instalado
+      ansible.builtin.command: which docker
+      register: docker_check
+      changed_when: false
+      failed_when: false
+
+    - name: Forzar IPv4 en APT antes de instalar Docker
+      ansible.builtin.copy:
+        dest: /etc/apt/apt.conf.d/99force-ipv4
+        content: 'Acquire::ForceIPv4 "true";'
+        mode: "0644"
+      when: docker_check.rc != 0
+
+    - name: Instalar Docker Engine (docker.io) si no existe
+      ansible.builtin.apt:
+        name:
+          - docker.io
+          - ca-certificates
+        state: present
+        update_cache: true
+      when: docker_check.rc != 0
+
+    - name: Habilitar e iniciar servicio Docker
+      ansible.builtin.systemd:
+        name: docker
+        enabled: true
+        state: started
+
+    - name: Verificar estado actual de portainer_agent
+      ansible.builtin.command: >
+        docker ps -a --filter "name=^/portainer_agent$" --format "{{ '{{' }}.Status{{ '}}' }}"
+      register: agent_status
+      changed_when: false
+
+    - name: Desplegar contenedor Portainer Agent si no existe
+      ansible.builtin.command: >
+        docker run -d
+        -p {{ agent_port }}:9001
+        --name portainer_agent
+        --restart=always
+        -v /var/run/docker.sock:/var/run/docker.sock
+        -v /var/lib/docker/volumes:/var/lib/docker/volumes
+        -v /:/host
+        {{ agent_image }}
+      when: agent_status.stdout == ""
+
+    - name: Iniciar portainer_agent si estaba detenido
+      ansible.builtin.command: docker start portainer_agent
+      when:
+        - agent_status.stdout != ""
+        - "'Up' not in agent_status.stdout"

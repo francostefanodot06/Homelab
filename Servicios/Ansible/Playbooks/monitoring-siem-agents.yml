@@ -1,86 +1,168 @@
 ---
-- name: Desplegar agentes de observabilidad y seguridad en la flota Linux
-  hosts: homelab_fleet
+- name: Desplegar Agentes de Monitoreo y SIEM (Wazuh, Node Exporter, Promtail)
+  hosts: monitored_hosts
   become: true
   vars:
-    wazuh_manager_ip: "10.0.10.41"
-    loki_push_url: "http://10.0.10.21:3100/loki/api/v1/push"
+    wazuh_manager_ip: "192.168.88.41"
+    loki_url: "http://192.168.88.50:3100/loki/api/v1/push"
 
   tasks:
-    - name: Instalar dependencias base y prometheus-node-exporter
+    - name: Forzar IPv4 en APT para evitar timeouts en LXC
+      ansible.builtin.copy:
+        dest: /etc/apt/apt.conf.d/99force-ipv4
+        content: 'Acquire::ForceIPv4 "true";'
+        mode: "0644"
+
+    - name: Instalar dependencias base para repositorios HTTPS
       ansible.builtin.apt:
         name:
           - curl
           - gnupg
           - apt-transport-https
-          - prometheus-node-exporter
+          - ca-certificates
+          - python3-apt
         state: present
         update_cache: true
 
-    - name: Habilitar e iniciar prometheus-node-exporter
-      ansible.builtin.systemd:
-        name: prometheus-node-exporter
-        enabled: true
-        state: started
-
-    - name: Crear directorio de configuración de Promtail
+    # --- 1. WAZUH AGENT ---
+    - name: Crear directorio de keyrings si no existe
       ansible.builtin.file:
-        path: /etc/promtail
+        path: /etc/apt/keyrings
         state: directory
         mode: "0755"
 
-    - name: Configurar Promtail para envío de logs de autenticación a Loki
-      ansible.builtin.copy:
-        dest: /etc/promtail/config.yml
-        mode: "0644"
-        content: |
-          server:
-            http_listen_port: 9080
-            grpc_listen_port: 0
-          positions:
-            filename: /tmp/positions.yaml
-          clients:
-            - url: {{ loki_push_url }}
-          scrape_configs:
-            - job_name: system_auth
-              static_configs:
-                - targets: [localhost]
-                  labels:
-                    job: authlogs
-                    host: {{ inventory_hostname }}
-                    __path__: /var/log/auth.log
-      notify: Restart Promtail
-
-    - name: Importar clave GPG oficial de Wazuh
+    - name: Agregar llave GPG de Wazuh
       ansible.builtin.shell: |
         curl -s https://packages.wazuh.com/key/GPG-KEY-WAZUH | gpg --no-default-keyring --keyring gnupg-ring:/usr/share/keyrings/wazuh.gpg --import && chmod 644 /usr/share/keyrings/wazuh.gpg
       args:
         creates: /usr/share/keyrings/wazuh.gpg
 
-    - name: Agregar repositorio oficial de Wazuh 4.x
+    - name: Agregar repositorio APT de Wazuh
       ansible.builtin.apt_repository:
         repo: "deb [signed-by=/usr/share/keyrings/wazuh.gpg] https://packages.wazuh.com/4.x/apt/ stable main"
-        state: present
         filename: wazuh
+        state: present
 
-    - name: Instalar y registrar wazuh-agent contra el Manager
+    - name: Instalar Wazuh Agent apuntando al Manager
       ansible.builtin.apt:
         name: wazuh-agent
         state: present
         update_cache: true
       environment:
         WAZUH_MANAGER: "{{ wazuh_manager_ip }}"
-        WAZUH_AGENT_NAME: "{{ inventory_hostname }}"
 
-    - name: Habilitar e iniciar servicio wazuh-agent
+    - name: Asegurar IP del Wazuh Manager en ossec.conf
+      ansible.builtin.replace:
+        path: /var/ossec/etc/ossec.conf
+        regexp: "<address>.*</address>"
+        replace: "<address>{{ wazuh_manager_ip }}</address>"
+      notify: Reiniciar Wazuh Agent
+
+    - name: Habilitar e iniciar Wazuh Agent
       ansible.builtin.systemd:
         name: wazuh-agent
-        daemon_reload: true
+        enabled: true
+        state: started
+
+    # --- 2. NODE EXPORTER ---
+    - name: Instalar Prometheus Node Exporter
+      ansible.builtin.apt:
+        name: prometheus-node-exporter
+        state: present
+
+    - name: Habilitar e iniciar Node Exporter
+      ansible.builtin.systemd:
+        name: prometheus-node-exporter
+        enabled: true
+        state: started
+
+    # --- 3. PROMTAIL ---
+    - name: Agregar llave GPG de Grafana
+      ansible.builtin.shell: |
+        curl -fsSL https://apt.grafana.com/gpg.key | gpg --dearmor -o /etc/apt/keyrings/grafana.gpg && chmod 644 /etc/apt/keyrings/grafana.gpg
+      args:
+        creates: /etc/apt/keyrings/grafana.gpg
+
+    - name: Agregar repositorio APT de Grafana
+      ansible.builtin.apt_repository:
+        repo: "deb [signed-by=/etc/apt/keyrings/grafana.gpg] https://apt.grafana.com stable main"
+        filename: grafana
+        state: present
+
+    - name: Instalar Promtail
+      ansible.builtin.apt:
+        name: promtail
+        state: present
+        update_cache: true
+
+    - name: Agregar usuario promtail a grupos adm y systemd-journal
+      ansible.builtin.user:
+        name: promtail
+        groups:
+          - adm
+          - systemd-journal
+        append: true
+      notify: Reiniciar Promtail
+
+    - name: Crear directorio persistente para posiciones de Promtail
+      ansible.builtin.file:
+        path: /var/lib/promtail
+        state: directory
+        owner: promtail
+        group: root
+        mode: "0750"
+
+    - name: Configurar Promtail hacia Loki
+      ansible.builtin.copy:
+        dest: /etc/promtail/config.yml
+        owner: promtail
+        group: root
+        mode: "0640"
+        content: |
+          server:
+            http_listen_port: 9080
+            grpc_listen_port: 0
+
+          positions:
+            filename: /var/lib/promtail/positions.yaml
+
+          clients:
+            - url: {{ loki_url }}
+
+          scrape_configs:
+            - job_name: system
+              static_configs:
+                - targets:
+                    - localhost
+                  labels:
+                    job: varlogs
+                    host: {{ ansible_hostname }}
+                    __path__: /var/log/{syslog,auth.log}
+
+            - job_name: journal
+              journal:
+                max_age: 12h
+                labels:
+                  job: systemd-journal
+                  host: {{ ansible_hostname }}
+              relabel_configs:
+                - source_labels: ['__journal__systemd_unit']
+                  target_label: 'unit'
+      notify: Reiniciar Promtail
+
+    - name: Habilitar e iniciar Promtail
+      ansible.builtin.systemd:
+        name: promtail
         enabled: true
         state: started
 
   handlers:
-    - name: Restart Promtail
+    - name: Reiniciar Wazuh Agent
+      ansible.builtin.systemd:
+        name: wazuh-agent
+        state: restarted
+
+    - name: Reiniciar Promtail
       ansible.builtin.systemd:
         name: promtail
         state: restarted

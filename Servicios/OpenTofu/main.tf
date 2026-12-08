@@ -1,50 +1,56 @@
-resource "proxmox_virtual_environment_vm" "debian_vm" {
-  name        = "debian-vm-01"
-  description = "Aprovisionada con OpenTofu"
-  node_name   = "pve-node-01"
-  vm_id       = 300
+resource "proxmox_virtual_environment_container" "lxcs" {
+  for_each = var.lxcs
 
-  clone {
-    vm_id = 9000
-    full  = true
-  }
+  description  = "Provisioned by OpenTofu - ${each.key}"
+  node_name    = each.value.node
+  vm_id        = each.value.vmid
+  unprivileged = true
+  started      = true
 
-  agent {
-    enabled = true
+  features {
+    nesting = true
   }
 
   cpu {
-    cores = 2
-    type  = "host"
+    cores = each.value.cores
   }
 
   memory {
-    dedicated = 2048
+    dedicated = each.value.memory
+    swap      = 512
   }
 
   disk {
-    datastore_id = "local-lvm"
-    interface    = "scsi0"
-    size         = 12
+    datastore_id = each.value.storage
+    size         = each.value.disk_size
   }
 
-  network_device {
+  network_interface {
+    name   = "eth0"
     bridge = "vmbr0"
   }
 
+  operating_system {
+    template_file_id = var.default_lxc_template
+    type             = "debian"
+  }
+
   initialization {
-    datastore_id = "local-lvm"
+    hostname = each.key
+
+    dns {
+      servers = ["192.168.88.1", "1.1.1.1"]
+    }
 
     ip_config {
       ipv4 {
-        address = "192.168.1.150/24"
-        gateway = "192.168.1.1"
+        address = "${each.value.ip}/24"
+        gateway = "192.168.88.1"
       }
     }
 
     user_account {
-      username = "devops"
-      keys     = [trimspace(file(var.ssh_public_key))]
+      keys = [trimspace(file(var.ssh_public_key))]
     }
   }
 }

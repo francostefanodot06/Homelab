@@ -1,84 +1,60 @@
-<div align="center">
+# Aprovisionamiento Declarativo de Contenedores LXC (OpenTofu + Ansible + Forgejo Actions)
 
-# 🏗️ OpenTofu & Ansible — Declarative Infrastructure as Code
+Flujo **GitOps** completo para gestionar el ciclo de vida de contenedores LXC en un clúster **Proxmox VE** de dos nodos (`frankdevlab` y `frankbluelab`). Un `git push` sobre `main` dispara un runner autoalojado que valida, aprovisiona o destruye contenedores de forma declarativa y los integra automáticamente al stack de observabilidad y seguridad.
 
-**Aprovisionamiento automatizado de máquinas virtuales y contenedores LXC sobre Proxmox VE mediante OpenTofu, Cloud-Init, inventario dinámico y Ansible, orquestado desde Forgejo Actions.**
-
-[![OpenTofu](https://img.shields.io/badge/OpenTofu-1.6+-FFDA18?style=for-the-badge&logo=opentofu&logoColor=black)](https://opentofu.org/)
-[![Proxmox VE](https://img.shields.io/badge/Proxmox_VE-API_RBAC-E57000?style=for-the-badge&logo=proxmox&logoColor=white)](https://www.proxmox.com/)
-[![Ansible](https://img.shields.io/badge/Ansible-Dynamic_Inventory-EE0000?style=for-the-badge&logo=ansible&logoColor=white)](https://www.ansible.com/)
-[![Cloud-Init](https://img.shields.io/badge/Cloud--Init-Automated_Setup-0078D4?style=for-the-badge&logo=linux&logoColor=white)](https://cloudinit.readthedocs.io/)
-[![Forgejo Actions](https://img.shields.io/badge/Forgejo_Actions-Self--Hosted_Runner-FB923C?style=for-the-badge&logo=forgejo&logoColor=white)](https://forgejo.org/)
-
-</div>
-
----
-
-## ⚙️ Arquitectura y Flujo CI/CD (Día 1 → Día 2)
-
-Este módulo unifica el aprovisionamiento de infraestructura (**Día 1**) con la gestión de configuración y monitoreo (**Día 2**) en un único pipeline reproducible:
+## Arquitectura del Pipeline
 
 ```mermaid
 flowchart LR
-    A[Git Push] --> B[Forgejo Repo]
-    B -->|Trigger paths: OpenTofu/**| C[Forgejo Runner :host]
-    C --> D[tofu init & apply]
-    D -->|API Token RBAC| E[Proxmox VE]
-    E --> F[VM / LXC + Cloud-Init]
-    D -->|local_file| G[inventory.ini]
-    G --> H[Ansible Playbooks]
-    H -->|Hardening & SIEM| F
-```
+    A[git push main] --> B[Forgejo Runner LXC]
+    B --> C[tofu fmt / validate / apply]
+    C --> D[Proxmox VE API]
+    C --> E[inventory.ini + prometheus_targets.json]
+    E -->|SCP| F[Prometheus file_sd_configs]
+    E --> G[Ansible Playbooks]
+    G --> H[Wazuh Agent + Node Exporter + Promtail]
+    G --> I[Docker Engine + Portainer Agent]
+cd ~/proyectos/Homelab
 
-1. **Aprovisionamiento declarativo (`OpenTofu`):** El provider `bpg/proxmox` se autentica contra la API de Proxmox VE, clona una plantilla base Debian (`Cloud-Init`) y configura recursos de cómputo, almacenamiento e interfaz de red con IP estática e inyección de llaves SSH.
-2. **Puente de inventario dinámico (`local_file`):** Al finalizar `tofu apply`, OpenTofu renderiza automáticamente un archivo `inventory.ini` con la dirección IP, hostname y usuario administrativo de los nodos creados.
-3. **Configuración post-despliegue (`Ansible`):** El runner encadena la ejecución de Ansible contra ese inventario recién generado para validar conectividad SSH, aplicar hardening base y registrar el nodo en el stack de observabilidad y seguridad (**Wazuh SIEM**, **Prometheus Node Exporter** y **Promtail/Loki**).
+python3 - << 'EOF'
+from pathlib import Path
 
----
+bt = "`" * 3
+readme = f"""# Aprovisionamiento Declarativo de Contenedores LXC (OpenTofu + Ansible + Forgejo Actions)
 
-## 🔐 Seguridad, RBAC e Higiene de Secretos
+Flujo **GitOps** completo para gestionar el ciclo de vida de contenedores LXC en un clúster **Proxmox VE** de dos nodos (`frankdevlab` y `frankbluelab`). Un `git push` sobre `main` dispara un runner autoalojado que valida, aprovisiona o destruye contenedores de forma declarativa y los integra automáticamente al stack de observabilidad y seguridad.
 
-* **Principio de menor privilegio (Proxmox RBAC):** En lugar de utilizar `root@pam`, OpenTofu opera con un usuario dedicado (`tofu@pve`) y un rol personalizado (`TofuProv`) acotado exclusivamente a gestión de VMs/LXC, almacenamiento y red.
-* **Aislamiento de credenciales y estado:** Los archivos `*.tfvars`, `*.tfstate` y el `inventory.ini` generado en tiempo de ejecución están excluidos mediante `.gitignore` y nunca se versionan en el repositorio.
-* **Variables sensibles:** El token de API está declarado con `sensitive = true` en `variables.tf` para evitar su exposición en los logs de salida del runner.
+## Arquitectura del Pipeline
 
----
+{bt}mermaid
+flowchart LR
+    A[git push main] --> B[Forgejo Runner LXC]
+    B --> C[tofu fmt / validate / apply]
+    C --> D[Proxmox VE API]
+    C --> E[inventory.ini + prometheus_targets.json]
+    E -->|SCP| F[Prometheus file_sd_configs]
+    E --> G[Ansible Playbooks]
+    G --> H[Wazuh Agent + Node Exporter + Promtail]
+    G --> I[Docker Engine + Portainer Agent]
+{bt}
 
-## 📂 Estructura del Módulo
+## Características Principales
 
-| Archivo | Descripción |
-| :--- | :--- |
-| `providers.tf` | Configuración de los providers `bpg/proxmox` (`~> 0.70`) y `hashicorp/local` (`~> 2.5`) con restricción de versión `>= 1.6.0`. |
-| `variables.tf` | Definición tipada de parámetros de entrada (`proxmox_endpoint`, `proxmox_api_token`, `ssh_public_key`). |
-| `terraform.tfvars.example` | Plantilla sanitizada de referencia para inicializar entornos locales o runners de CI/CD. |
-| `main.tf` | Definición declarativa del recurso `proxmox_virtual_environment_vm`, hardware virtualizado, red `vmbr0` y bloque `initialization` de Cloud-Init. |
-| `outputs.tf` | Exportación de `vm_id`, `vm_ipv4` y recurso `local_file` para generar `inventory.ini` dinámicamente. |
+* **Gestión dinámica con `for_each` (`variables.tf` / `main.tf`):** Alta, actualización in-place (CPU, RAM, DNS) y destrucción limpia (`purge_on_destroy`) a partir de un único mapa declarativo de contenedores.
+* **Puente automático IaC → Configuration Management (`outputs.tf`):** OpenTofu genera al vuelo `ansible.cfg` e `inventory.ini` segmentando los hosts en grupos (`[tofu_lxcs]`, `[monitored_hosts]`, `[docker_nodes]`).
+* **Service Discovery dinámico en Prometheus:** Exportación automática de `prometheus_targets.json` hacia el nodo de monitoreo (`file_sd_configs`), registrando y dando de baja targets `:9100` sin reiniciar el servicio.
+* **Configuración Día 2 automatizada con Ansible:**
+  * `monitoring-siem-agents.yml`: fuerza IPv4 en APT para evitar *timeouts* en LXC, instala y registra **Wazuh Agent** contra el Manager, levanta **Prometheus Node Exporter** y configura **Promtail** hacia Loki.
+  * `portainer-agent.yml`: instala **Docker Engine** si el contenedor nace sin él y despliega `portainer/agent` de forma idempotente.
+* **Gates de calidad en CI/CD (`.forgejo/workflows/deploy.yml`):** Validación obligatoria de formato (`tofu fmt -check`) y sintaxis (`tofu validate`) antes de aplicar cambios sobre la infraestructura.
 
----
+## Estructura de Archivos
 
-## 🚀 Ejecución Local
+* `main.tf`: Recurso `proxmox_virtual_environment_container` iterado con `for_each`, red, DNS explícito e inyección de llave SSH.
+* `variables.tf`: Definición tipada (`map(object(...))`) del catálogo de contenedores LXC.
+* `outputs.tf`: Generación declarativa de inventario de Ansible, configuración SSH y targets JSON para Prometheus.
+* `terraform.tfvars.example`: Plantilla de credenciales y parámetros de conexión a la API de Proxmox.
+"""
 
-```bash
-# 1. Crear archivo de variables a partir de la plantilla
-cp terraform.tfvars.example terraform.tfvars
-
-# 2. Inicializar providers y validar sintaxis
-tofu init
-tofu fmt -check
-tofu validate
-
-# 3. Previsualizar plan y aplicar infraestructura
-tofu plan
-tofu apply
-
-# 4. Ejecutar playbooks de Ansible sobre el inventario generado
-ansible-playbook -i inventory.ini ../Ansible/Playbooks/monitoring-siem-agents.yml
-```
-
----
-
-## 🗺️ Roadmap de Evolución
-
-* [ ] **Modularización con `for_each`:** Abstraer los recursos de VMs y contenedores LXC en módulos reutilizables (`modules/proxmox-lxc` y `modules/proxmox-vm`) alimentados por mapas de configuración.
-* [ ] **Remote State Backend:** Migrar `terraform.tfstate` desde el almacenamiento local del runner hacia un backend remoto con bloqueo de estado (*state locking*).
-* [ ] **Separación de etapas CI:** Incorporar un paso previo de `tofu plan` en *Pull Requests* antes de ejecutar `tofu apply` en `main`.
+Path("Servicios/OpenTofu/README.md").write_text(readme)
+print("README.md generado correctamente")

@@ -1,0 +1,33 @@
+name: Desplegar Infraestructura
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'Servicios/OpenTofu/**'
+      - 'Servicios/Ansible/**'
+      - '.forgejo/workflows/deploy.yml'
+
+jobs:
+  provision-and-configure:
+    runs-on: debian-host
+    steps:
+      - name: Clonar repositorio
+        uses: actions/checkout@v4
+
+      - name: Sincronizar codigo al directorio de estado
+        run: |
+          cp Servicios/OpenTofu/*.tf /opt/homelab-tofu/
+          rm -rf /opt/homelab-tofu/Ansible
+          cp -r Servicios/Ansible /opt/homelab-tofu/
+
+      - name: Ejecutar OpenTofu y Ansible
+        working-directory: /opt/homelab-tofu
+        run: |
+          tofu fmt -check
+          tofu validate
+          tofu apply -auto-approve
+          scp -o StrictHostKeyChecking=no prometheus_targets.json root@192.168.88.50:/opt/prometheus/targets/tofu_lxcs.json
+          sleep 10
+          ansible tofu_lxcs -m ping
+          ansible-playbook Ansible/Playbooks/monitoring-siem-agents.yml
+          ansible-playbook Ansible/Playbooks/portainer-agent.yml

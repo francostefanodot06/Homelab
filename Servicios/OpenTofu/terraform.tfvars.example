@@ -1,3 +1,3 @@
-proxmox_endpoint  = "https://192.168.1.10:8006/"
-proxmox_api_token = "tofu@pve!opentofu=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-ssh_public_key    = "~/.ssh/id_ed25519.pub"
+proxmox_endpoint  = "https://192.168.88.65:8006/"
+proxmox_api_token = "root@pam!opentofu=XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX"
+ssh_public_key    = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI... runner@homelab"
