@@ -62,7 +62,7 @@
 
 ## 🗺️ Arquitectura General del Clúster
 
-> El archivo fuente editable de este diagrama se encuentra en [`docs/arquitectura-homelab.excalidraw`](/Servicios/Assets/homelab-architecture1.png), diseñado y exportado desde mi propia instancia self-hosted de **Excalidraw**.
+> El archivo fuente editable de este diagrama se encuentra en [`/Servicios/Assets/homelab-architecture1.png`](/Servicios/Assets/homelab-architecture1.png), diseñado y exportado desde mi propia instancia self-hosted de **Excalidraw**.
 
 ![Arquitectura del Homelab](/Servicios/Assets/homelab-architecture1.png)
 
