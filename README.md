@@ -73,7 +73,7 @@
 | Rol | Hostname | Procesador | Memoria RAM | Almacenamiento por Tiers | Extras / Energía |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Nodo Principal (Compute & NAS)** | `frankdevlab` | AMD Ryzen 7 2700X (8C/16T) | 32 GB DDR4 3200 MHz | **Tier 1 (NVMe):** SO Proxmox + LXCs críticos (13 LXCs)<br/>**Tier 2 (SATA SSDs):** Stacks Docker, DBs y caché<br/>**Tier 3 (4× HDD):** Pool NAS multimedia y backups | AMD Radeon RX 9060 XT 16GB · PSU 750W 80+ Gold |
-| **Nodo Secundario (SecOps & Edge)** | `frankbluelab` | Intel Core (Lenovo ThinkCentre) | 16 GB DDR4 | **SSD Local (`local-lvm`):** Wazuh SIEM, Edge Proxy y SSO (7 LXCs) | Operación 24/7 de bajo consumo para seguridad y acceso |
+| **Nodo Secundario (SecOps & Edge)** | `frankbluelab` | Intel Core (Lenovo ThinkCentre) | 16 GB DDR3 | **SSD Local (`local-lvm`):** Wazuh SIEM, Edge Proxy y SSO (7 LXCs) | Operación 24/7 de bajo consumo para seguridad y acceso |
 | **Core Routing, Firewall & VPN** | `mikrotik-hex` | MIPS 880 MHz (2C/4T) | 256 MB | NAND Flash | RouterOS 7 · Hardware Offloading · WireGuard nativo |
 | **Protección Eléctrica** | `ups-lyonn` | — | — | — | Lyonn CTB-1200 · Apagado escalonado vía NUT (`5m` / `6m`) |
 
